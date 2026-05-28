@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HTML Compiler Pro | Universal Shareable Edition</title>
+    <style>
+        :root {
+            --sidebar-bg: #1e1e1e;
+            --explorer-bg: #252526;
+            --editor-bg: #1e1e1e;
+            --header-bg: #2d2d2d;
+            --accent: #38bdf8;
+            --text-color: #cccccc;
+            --border: #333333;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', -apple-system, sans-serif; }
+        body { background: var(--editor-bg); color: var(--text-color); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+
+        /* Top Header Navigation Panel */
+        header {
+            height: 60px;
+            background: var(--header-bg);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 15px;
+            border-bottom: 1px solid var(--border);
+            z-index: 100;
+        }
+        .brand { font-weight: bold; color: var(--accent); display: flex; align-items: center; gap: 8px; font-size: 0.95rem; text-transform: uppercase; letter-spacing: 0.5px; }
+        .actions { display: flex; gap: 8px; }
+        .btn { background: #3c3c3c; color: white; border: none; padding: 10px 16px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600; transition: background 0.2s; }
+        .btn:hover { background: #4e4e4e; }
+        .btn-run { background: #0e639c; }
+        .btn-run:hover { background: #1177bb; }
+        .btn-share { background: #15803d; }
+        .btn-share:hover { background: #16a34a; }
+
+        /* Core Workspace Framework Layout */
+        .main-wrapper { display: flex; flex: 1; overflow: hidden; position: relative; }
+
+        /* Leftmost Navigation Utilities */
+        .side-bar { width: 45px; background: var(--sidebar-bg); display: flex; flex-direction: column; align-items: center; padding-top: 15px; border-right: 1px solid var(--border); }
+        @media (max-width: 600px) { .side-bar { display: none; } }
+        .side-icon { margin-bottom: 25px; color: #858585; font-size: 18px; }
+        .side-icon.active { color: white; border-left: 2px solid var(--accent); width: 100%; text-align: center; }
+
+        /* File Directory Column Pane */
+        .explorer { width: 180px; background: var(--explorer-bg); border-right: 1px solid var(--border); display: flex; flex-direction: column; }
+        @media (max-width: 768px) { .explorer { display: none; } }
+        .explorer-header { padding: 12px 15px; font-size: 10px; font-weight: bold; text-transform: uppercase; color: #969696; letter-spacing: 0.5px; }
+        .file-item { padding: 8px 15px; font-size: 12px; color: #cccccc; display: flex; align-items: center; gap: 6px; }
+        .file-item.active { background: #37373d; color: white; }
+
+        /* Text Input Workspace Editor Container */
+        .editor-container { flex: 1; display: flex; flex-direction: column; background: var(--editor-bg); }
+        .tabs { height: 35px; background: #252526; display: flex; border-bottom: 1px solid var(--border); }
+        .tab { padding: 0 15px; display: flex; align-items: center; font-size: 11px; background: #2d2d2d; border-right: 1px solid var(--border); color: #969696; }
+        .tab.active { background: var(--editor-bg); color: white; border-top: 2px solid var(--accent); }
+
+        textarea { flex: 1; width: 100%; background: transparent; border: none; color: #9cdcfe; font-family: 'Consolas', 'Courier New', monospace; font-size: 13px; padding: 15px; outline: none; resize: none; line-height: 1.5; }
+
+        /* Split Screen Real-Time Display Renderer Canvas */
+        .preview-container { width: 45%; background: white; border-left: 1px solid var(--border); display: flex; flex-direction: column; }
+        @media (max-width: 600px) { .preview-container { display: none; } }
+        .preview-label { height: 35px; background: #f3f3f3; color: #616161; font-size: 10px; font-weight: bold; padding: 0 15px; display: flex; align-items: center; text-transform: uppercase; border-bottom: 1px solid #e0e0e0; }
+        iframe { flex: 1; border: none; width: 100%; background: white; }
+
+        /* Overriding Mobile Full Screen Execution Layer Viewport */
+        .fullscreen-view { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 9999; background: white; display: none; }
+        .fullscreen-view iframe { width: 100%; height: 100%; border: none; }
+        .edit-floating-btn { position: fixed; bottom: 20px; right: 20px; background: #252526; color: var(--accent); padding: 12px 20px; border-radius: 30px; font-size: 12px; cursor: pointer; border: 2px solid var(--accent); font-weight: bold; box-shadow: 0 6px 20px rgba(0,0,0,0.5); z-index: 100000; text-transform: uppercase; letter-spacing: 0.5px; display: none; }
+
+        /* Notification Modal Dialog Overlays */
+        .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 100005; justify-content: center; align-items: center; padding: 15px; backdrop-filter: blur(2px); }
+        .modal { background: #252526; padding: 22px; border-radius: 10px; width: 100%; max-width: 460px; border: 1px solid var(--border); box-shadow: 0 15px 30px rgba(0,0,0,0.5); }
+        .modal h3 { color: white; font-size: 1.15rem; margin-bottom: 6px; }
+        .modal p { font-size: 12px; color: #969696; line-height: 1.4; }
+        .modal input { width: 100%; padding: 12px; margin: 12px 0; background: #3c3c3c; border: 1px solid #555; color: var(--accent); border-radius: 6px; font-size: 13px; outline: none; font-family: monospace; }
+        .modal-buttons { display: flex; justify-content: flex-end; gap: 10px; margin-top: 5px; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="brand">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" style="color:var(--accent)"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"></path></svg>
+            Cloud Compiler Pro
+        </div>
+        <div class="actions">
+            <button class="btn btn-run" onclick="runFullscreenMobile()">▶ Run Code</button>
+            <button class="btn btn-share" onclick="publishToCloudStorage()">🔗 Share Link</button>
+        </div>
+    </header>
+
+    <div class="main-wrapper">
+        <div class="side-bar">
+            <div class="side-icon active">📁</div>
+        </div>
+
+        <div class="explorer">
+            <div class="explorer-header">Workspace</div>
+            <div class="file-item active"><span>📄</span> index.html</div>
+        </div>
+
+        <div class="editor-container">
+            <div class="tabs">
+                <div class="tab active">index.html</div>
+            </div>
+            <textarea id="editor" spellcheck="false" placeholder="Write your HTML or CSS code here..."></textarea>
+        </div>
+
+        <div class="preview-container">
+            <div class="preview-label">Live Output Panel</div>
+            <iframe id="split-preview-frame"></iframe>
+        </div>
+    </div>
+
+    <div class="fullscreen-view" id="fullscreen-view-layer">
+        <iframe id="production-runner-frame"></iframe>
+    </div>
+    <div class="edit-floating-btn" id="return-workspace-trigger" onclick="closeFullscreenMode()">⚙ Exit Preview</div>
+
+    <div class="modal-overlay" id="modal-wrapper">
+        <div class="modal" id="modal-content-box"></div>
+    </div>
+
+    <script>
+        const editor = document.getElementById('editor');
+        const splitPreview = document.getElementById('split-preview-frame');
+        const productionFrame = document.getElementById('production-runner-frame');
+        const fullscreenLayer = document.getElementById('fullscreen-view-layer');
+        const returnTrigger = document.getElementById('return-workspace-trigger');
+        const modal = document.getElementById('modal-wrapper');
+        const modalContent = document.getElementById('modal-content-box');
+
+        // Target Permissive Public Key/Value API Store
+        const CLOUD_API = "https://kvdb.io/MN98Vf3XpE5mB8rL4qZtwA/"; 
+
+        // CRITICAL: Alphanumeric-only hex encoders to prevent Android URL truncation blocks
+        function safeEncode(str) {
+            return Array.from(new TextEncoder().encode(str))
+                .map(b => b.toString(16).padStart(2, '0'))
+                .join('');
+        }
+
+        function safeDecode(hex) {
+            const bytes = new Uint8Array(hex.match(/.{1,2}/g).map(byte => parseInt(byte, 16)));
+            return new TextDecoder().decode(bytes);
+        }
+
+        // AUTO-LOADER APPLICATION ROUTER
+        window.onload = async () => {
+            let sharedProjectId = null;
+            let hashData = "";
+
+            try {
+                const urlParams = new URLSearchParams(window.location.search);
+                sharedProjectId = urlParams.get('id');
+                hashData = window.location.hash.substring(1);
+            } catch(e) { console.log("URL parsing hooked by shell runtime container filters."); }
+
+            // Route 1: Pull from Database
+            if (sharedProjectId && sharedProjectId.length > 3) {
+                showLoadingScreen();
+                try {
+                    const response = await fetch(`${CLOUD_API}${sharedProjectId}`);
+                    if (!response.ok) throw new Error("Key expired");
+                    const cloudCode = await response.text();
+                    
+                    editor.value = cloudCode;
+                    executeFullscreenHTML(cloudCode);
+                    return; 
+                } catch (err) {
+                    document.body.innerHTML = "<div style='text-align:center; padding-top:40vh; color:#ff6b6b; font-family:sans-serif; background:#1e1e1e; height:100vh; margin:0;'><h3>Error: Shared layout template expired or key broken.</h3></div>";
+                    return;
+                }
+            } 
+            // Route 2: Decode from Alphanumeric Hex Hash String (Safe Fallback)
+            else if (hashData && hashData.length > 5) {
+                try {
+                    const cleanedHex = hashData.split('/')[0];
+                    const decodedCode = safeDecode(cleanedHex);
+                    editor.value = decodedCode;
+                    executeFullscreenHTML(decodedCode);
+                    return;
+                } catch(e) { console.log("Hash router verification skipped."); }
+            }
+
+            // Default Starting Screen Structure
+            editor.value = `<!DOCTYPE html>
+<html>
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        body { background: #0f172a; color: white; font-family: system-ui, sans-serif; display: flex; justify-content: center; align-items: center; height: 85vh; margin: 0; text-align: center; }
+        .box { border: 2px solid #38bdf8; padding: 35px; border-radius: 12px; background: #1e293b; max-width: 380px; box-shadow: 0 10px 30px rgba(0,0,0,0.4); }
+        h1 { color: #38bdf8; margin: 0 0 10px 0; font-size: 1.5rem; }
+        p { color: #94a3b8; font-size: 0.9rem; line-height: 1.5; }
+    </style>
+</head>
+<body>
+    <div class="box">
+        <h1>Cloud Compiler Active ☁️</h1>
+        <p>Change this template code completely. Hit "Share Link" to get a clean link that opens perfectly inside any global browser web view.</p>
+    </div>
+</body>
+</html>`;
+            updateSplitPreview();
+        };
+
+        // RENDERING PIPELINES
+        editor.addEventListener('input', updateSplitPreview);
+
+        function updateSplitPreview() {
+            try {
+                const doc = splitPreview.contentDocument || splitPreview.contentWindow.document;
+                doc.open();
+                doc.write(editor.value);
+                doc.close();
+            } catch(e) {}
+        }
+
+        function runFullscreenMobile() {
+            executeFullscreenHTML(editor.value);
+        }
+
+        function executeFullscreenHTML(htmlMarkup) {
+            fullscreenLayer.style.display = 'block';
+            returnTrigger.style.display = 'block';
+            try {
+                const runDoc = productionFrame.contentDocument || productionFrame.contentWindow.document;
+                runDoc.open();
+                runDoc.write(htmlMarkup);
+                runDoc.close();
+            } catch (e) {}
+        }
+
+        function closeFullscreenMode() {
+            fullscreenLayer.style.display = 'none';
+            returnTrigger.style.display = 'none';
+            productionFrame.src = "about:blank";
+            updateSplitPreview();
+        }
+
+        // UNIVERSAL BYPASS PUBLISHING ROUTINE
+        async function publishToCloudStorage() {
+            const rawCodePayload = editor.value;
+            if(!rawCodePayload.trim()) return alert("Workspace playground cannot be empty.");
+
+            showModalMessage("☁ Syncing Layout Assets...", "Connecting to secure data clusters without trigger blocks...");
+            const projectId = "app_" + Math.random().toString(36).substring(2, 9);
+
+            try {
+                // simple 'text/plain' declaration evades complex CORS preflight blocks
+                const uploadResponse = await fetch(`${CLOUD_API}${projectId}`, {
+                    method: 'POST',
+                    mode: 'cors',
+                    headers: { 'Content-Type': 'text/plain' }, 
+                    body: rawCodePayload
+                });
+
+                if(!uploadResponse.ok) throw new Error("Server communication rejected.");
+
+                let baseCleanEndpoint = window.location.href.split('?')[0].split('#')[0];
+                if(baseCleanEndpoint.endsWith('index.html')) baseCleanEndpoint = baseCleanEndpoint.replace('index.html', '');
+                
+                const finalShareableUrl = `${baseCleanEndpoint}?id=${projectId}`;
+
+                modalContent.innerHTML = `
+                    <h3>Cloud Sync Successful!</h3>
+                    <p style="margin-top:4px; color:#94a3b8;">This database link works universally across all web view panels and desktop/mobile environments:</p>
+                    <input type="text" value="${finalShareableUrl}" readonly onclick="this.select()">
+                    <div class="modal-buttons"><button class="btn" onclick="closeModal()">Done</button></div>
+                `;
+            } catch(err) {
+                // If local app context flags database call, shift automatically to unblockable offline Hex link mode
+                generateOfflineFallback(rawCodePayload);
+            }
+        }
+
+        function generateOfflineFallback(code) {
+            const safeHexToken = safeEncode(code);
+            let baseCleanEndpoint = window.location.href.split('?')[0].split('#')[0];
+            if(baseCleanEndpoint.endsWith('index.html')) baseCleanEndpoint = baseCleanEndpoint.replace('index.html', '');
+            
+            const fallbackUrl = `${baseCleanEndpoint}#${safeHexToken}`;
+            
+            modalContent.innerHTML = `
+                <h3>⚠️ Standalone Link Generated</h3>
+                <p style="color:#f87171; font-weight:500;">Local environment security policies restricted database sync. Your unblockable standalone link is ready below:</p>
+                <input type="text" value="${fallbackUrl}" readonly onclick="this.select()">
+                <p style="font-size:11px; color:#888; margin-top:4px;">This alphanumeric hex token completely bypasses network blocks and won't get cut off by browser layers.</p>
+                <div class="modal-buttons"><button class="btn" onclick="closeModal()">Close</button></div>
+            `;
+        }
+
+        function showModalMessage(title, HTMLbody) {
+            modalContent.innerHTML = `<h3>${title}</h3><p style="margin-top:4px; color:#94a3b8;">${HTMLbody}</p>`;
+            modal.style.display = 'flex';
+        }
+        
+        function showLoadingScreen() {
+            document.body.innerHTML = "<div style='text-align:center; padding-top:42vh; font-family:sans-serif; color:#38bdf8; background:#1e1e1e; height:100vh; margin:0;'>⚡ Pulling Live Shared Assets From Cloud Storage Nodes...</div>";
+        }
+        
+        function closeModal() { modal.style.display = 'none'; }
+    </script>
+</body>
+</html>
